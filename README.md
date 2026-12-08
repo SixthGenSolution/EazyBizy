@@ -531,6 +531,50 @@ pip install -r requirements.txt
 uvicorn main:app --reload
 ```
 
+## Production Deployment (Vercel + Render)
+
+The frontend is a static Vite application and is configured for Vercel in `vercel.json` (`npm run build`, output directory `dist`, and a rewrite for client-side routes). The FastAPI service must be deployed separately; Vercel does not run this backend as part of the static frontend deployment. The existing `render.yaml` defines a Render web service for it.
+
+### 1. Check the release before deploying
+
+Review the staged Git changes and confirm they are intended for this release. Run:
+
+```bash
+npm ci
+npx tsc --noEmit -p tsconfig.app.json
+npm run build
+```
+
+Resolve TypeScript errors before release. In the audited checkout, the TypeScript command reports errors even though the Vite production build succeeds; `npm run build` does not run the TypeScript checker.
+
+### 2. Deploy the FastAPI backend to Render
+
+1. In Render, create a Blueprint from this repository and use the existing `render.yaml`. It defines the backend root directory, Python 3.12.4, Uvicorn start command, and `/health` health check.
+2. Set the prompted backend environment variables from the Supabase project settings and the final frontend domains:
+   - `SUPABASE_URL`
+   - `SUPABASE_ANON_KEY`
+   - `ALLOWED_ORIGINS` — comma-separated frontend origins, such as the production domain and any preview domains that need API access.
+3. Wait for the service deployment to complete and verify its `/health` endpoint. Copy the assigned backend origin for the Vercel setting below.
+
+Do not leave `ALLOWED_ORIGINS` unset in production. The API otherwise permits requests from any origin.
+
+### 3. Deploy the frontend to Vercel
+
+1. Import the repository in Vercel and set the project root to the repository root.
+2. Use the existing Vite settings: build command `npm run build` and output directory `dist`.
+3. Add these environment variables for every Vercel environment (Production, and Preview if previews will be tested):
+   - `VITE_SUPABASE_URL` — the Supabase project URL.
+   - `VITE_SUPABASE_PUBLISHABLE_KEY` — the Supabase public/publishable client key.
+   - `VITE_CMA_API_URL` — the deployed FastAPI origin, without a trailing slash.
+
+The application currently does not read `VITE_SUPABASE_PROJECT_ID` or `VITE_DPR_API_URL`; they are not required for this frontend build. Values with the `VITE_` prefix are included in browser code and must never contain a service-role key, private key, or other secret. The FastAPI backend uses the anon key. Edge Functions read `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `LOVABLE_API_KEY`; verify the Supabase runtime supplies the first two and configure the AI key in Supabase Function secrets if those functions are used. None belongs in Vercel.
+
+### 4. Configure Supabase Auth and smoke-test
+
+In Supabase Authentication URL settings, set the deployed site URL and allow the production redirect URLs. Add preview URLs only if needed. The sign-up, confirmation, and password-reset flows use the current browser origin, so the deployed domains must be allowed.
+
+After deployment, test direct navigation to a nested route, sign-in and password reset, CMA validation/report generation/download, and browser requests to the API. Confirm the API's CORS allow-list contains each frontend origin being tested. Verify the intended Supabase project and migration state before applying migrations or deploying Edge Functions.
+
 ---
 
 ## Project Structure

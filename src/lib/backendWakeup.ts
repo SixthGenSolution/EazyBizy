@@ -6,11 +6,9 @@
  * checking for up to WAKE_TIMEOUT_MS instead of failing with an error.
  */
 import { toast } from "@/hooks/use-toast";
+import { API_BASE_URL as BACKEND_URL, API_NOT_CONFIGURED_MESSAGE, REPORT_REQUEST_TIMEOUT_MS } from "@/lib/apiBase";
 
-export const BACKEND_URL: string =
-  (import.meta as any).env?.VITE_CMA_API_URL || "http://localhost:8000";
-
-const WAKE_TIMEOUT_MS = 120_000; // at least 90 s, per Render free-plan cold starts
+const WAKE_TIMEOUT_MS = REPORT_REQUEST_TIMEOUT_MS; // 2 min: covers Render free-plan cold starts (~30-60 s)
 const POLL_INTERVAL_MS = 3_000;
 const QUICK_CHECK_MS = 4_000;
 const AWAKE_FOR_MS = 5 * 60_000; // assume still awake for 5 min after a success
@@ -44,6 +42,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * message while waiting. Throws BackendStartingError if it never wakes.
  */
 export async function ensureBackendAwake(): Promise<void> {
+  if (!BACKEND_URL) throw new Error(API_NOT_CONFIGURED_MESSAGE);
   if (Date.now() - lastAwakeAt < AWAKE_FOR_MS) return;
   if (!pendingWake) {
     pendingWake = (async () => {
@@ -76,6 +75,7 @@ export async function ensureBackendAwake(): Promise<void> {
 
 /** Fire-and-forget ping on page load so the server is usually awake by the time it's needed. */
 export function warmUpBackend(): void {
+  if (!BACKEND_URL) return;
   pingHealth(WAKE_TIMEOUT_MS).then((ok) => {
     if (ok) lastAwakeAt = Date.now();
   });

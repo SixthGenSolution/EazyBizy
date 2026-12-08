@@ -46,10 +46,11 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { CMAFormData, INITIAL_CMA_DATA } from "@/types/cma";
 import { useToast } from "@/hooks/use-toast";
-import { BACKEND_URL, ensureBackendAwake } from "@/lib/backendWakeup";
+import { ensureBackendAwake } from "@/lib/backendWakeup";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { validateReport, type ValidationResult } from "@/lib/cmaValidator";
+import { API_BASE_URL, API_NOT_CONFIGURED_MESSAGE } from "@/lib/apiBase";
 
 // Indian-format currency helper, shared across all wizard steps.
 const fmt = (n: number) => n >= 100000 ? `₹${(n / 100000).toFixed(1)}L` : `₹${Math.round(n).toLocaleString('en-IN')}`;
@@ -956,7 +957,8 @@ export const AdvancedCMAWizard = ({ isOpen, onClose, applicationId, initialData,
 
     setIsSubmitting(true);
     try {
-      const apiUrl = BACKEND_URL;
+      const apiUrl = API_BASE_URL;
+      if (!apiUrl) throw new Error(API_NOT_CONFIGURED_MESSAGE);
       // Render free plan: wait (with a "Server is starting" notice) if asleep.
       await ensureBackendAwake();
       const { data: { session } } = await supabase.auth.getSession();

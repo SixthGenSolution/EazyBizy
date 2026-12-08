@@ -23,6 +23,18 @@ export type GTABApplicationStatus = 'draft' | 'submitted' | 'under_review' | 'ap
 export type GTABWorkingCapitalPeriod = 'monthly' | 'annual';
 export type ProjectReportLoanType = 'Term Loan' | 'Working Capital' | 'Composite';
 export type ProjectReportCompetitorType = 'Organized' | 'Unorganized' | 'Online';
+export const PROJECT_REPORT_PRODUCTION_UNITS = [
+  "kg",
+  "quintal",
+  "tonne",
+  "litre",
+  "unit",
+  "metre",
+  "box",
+  "dozen",
+  "set",
+] as const;
+export type ProjectReportProductionUnit = (typeof PROJECT_REPORT_PRODUCTION_UNITS)[number];
 
 /** JSONB shape for plant_machinery column - matches DB and frontend */
 export interface MachineryItem {
@@ -187,6 +199,18 @@ export interface ProjectReportInputs {
   };
   dpr: {
     // ── Production parameters (generic names — work for all industries) ──
+    working_days_per_year: number;
+    hours_of_operation: number;
+    fresh_leaves_per_day_kg: number;
+    input_qty_per_day: number;
+    yield_rate_pct: number;
+    selling_price_per_kg: number;
+    selling_price_per_unit: number;
+    cost_fresh_leaves_per_kg: number;
+    raw_material_cost_per_unit: number;
+    cost_consumables_per_kg: number;
+    cost_pet_bottle: number;
+    production_unit?: ProjectReportProductionUnit;
     // ── Loan & financing ─────────────────────────────────────────────────
     term_loan_pct:              number;   // % of fixed capital financed by TL
     term_loan_amount_override?: number;

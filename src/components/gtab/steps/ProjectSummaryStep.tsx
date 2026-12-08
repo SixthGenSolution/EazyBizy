@@ -37,6 +37,9 @@ const formatCurrency = (amount: number) => {
   }).format(amount);
 };
 
+const formatLoanPurpose = (value?: string) =>
+  value?.replace(/_/g, " ").replace(/\b\w/g, (character) => character.toUpperCase()) || "—";
+
 // Schemes where the bank actually sets its own Term Loan / WC Loan % and the
 // backend honours whatever the user enters — PMEGP/Mudra/CGTMSE compute a
 // scheme-mandated split by formula instead, so editing % there wouldn't
@@ -329,7 +332,7 @@ const ProjectSummaryStep = ({ formData, updateFormData, totals }: ProjectSummary
                 {formData.loan_purpose === "term_loan"                ? "Term Loan (Fixed Capital)"
                  : formData.loan_purpose === "working_capital"        ? "Working Capital Only"
                  : formData.loan_purpose === "term_and_working_capital"? "Term Loan + Working Capital (Composite)"
-                 : formData.loan_purpose?.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()) || "—"}
+                 : formatLoanPurpose(formData.loan_purpose)}
               </p>
             </div>
 

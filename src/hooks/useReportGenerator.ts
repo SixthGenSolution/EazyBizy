@@ -12,9 +12,13 @@
 
 import { useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { BACKEND_URL, ensureBackendAwake } from '@/lib/backendWakeup';
-
-const API_BASE_URL = BACKEND_URL;
+import {
+  API_BASE_URL,
+  API_NOT_CONFIGURED_MESSAGE,
+  REPORT_REQUEST_TIMEOUT_MS,
+  isApiConfigured,
+} from '@/lib/apiBase';
+import { ensureBackendAwake } from '@/lib/backendWakeup';
 
 const getAuthHeaders = async (): Promise<Record<string, string>> => {
   const { data: { session } } = await supabase.auth.getSession();
@@ -118,13 +122,14 @@ export function useReportGenerator() {
     setReportResult(null);
 
     try {
+      if (!isApiConfigured) throw new Error(API_NOT_CONFIGURED_MESSAGE);
       // Render free plan: wait (with a "Server is starting" notice) if asleep.
       await ensureBackendAwake();
       const res = await fetch(`${API_BASE_URL}/api/v1/report/generate`, {
         method:  'POST',
         headers: await getAuthHeaders(),
         body:    JSON.stringify(payload),
-        signal:  AbortSignal.timeout(120000),
+        signal:  AbortSignal.timeout(REPORT_REQUEST_TIMEOUT_MS),
       });
 
       if (!res.ok) {

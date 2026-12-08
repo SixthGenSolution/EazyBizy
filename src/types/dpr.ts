@@ -67,6 +67,8 @@ export interface MasterFormState {
   tenure_months: number;
   moratorium_months: number;
   processing_fee_pct: number;
+  bank_name: string;
+  preferred_bank: string;
   collateral: string;
   guarantor: string;
 

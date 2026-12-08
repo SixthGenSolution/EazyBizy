@@ -12,6 +12,7 @@ import {
 import { getFinancingPlan, getNormalizedProjectReportInputs, getProjectReportMachineryTotal } from "@/lib/projectReport";
 import { useToast } from "@/hooks/use-toast";
 import { useReportGenerator } from "@/hooks/useReportGenerator";
+import { isApiMissingInProduction } from "@/lib/apiBase";
 import { buildCMAReportInput } from "@/lib/buildCMAReportInput";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { getMonthlyWorkingCapital } from "@/lib/workingCapital";
@@ -547,16 +548,32 @@ const ApplicationPreview = ({ formData, applicationId, onSubmit, onEnsureSaved, 
             </div>
             <div>
               <p className="font-semibold text-red-900 text-sm">Report Could Not Be Generated</p>
-              <p className="text-xs text-red-700">A server error occurred. Check the API is running.</p>
+              <p className="text-xs text-red-700">
+                {import.meta.env.DEV
+                  ? "A server error occurred. Check the API is running."
+                  : isApiMissingInProduction
+                    ? "Report generation is not available on this deployment yet."
+                    : "The report service could not be reached. Please try again in a minute."}
+              </p>
             </div>
           </div>
           <div className="px-5 py-3 space-y-1">
             <p className="text-sm text-red-800">{cmaError}</p>
-            <p className="text-xs text-red-500">
-              Run{' '}
-              <code className="bg-red-100 border border-red-200 px-1.5 py-0.5 rounded text-red-700 font-mono">npm run api</code>
-              {' '}in your terminal and try again.
-            </p>
+            {import.meta.env.DEV ? (
+              <p className="text-xs text-red-500">
+                Run{' '}
+                <code className="bg-red-100 border border-red-200 px-1.5 py-0.5 rounded text-red-700 font-mono">npm run api</code>
+                {' '}in your terminal and try again.
+              </p>
+            ) : isApiMissingInProduction ? (
+              <p className="text-xs text-red-500">
+                Site admin: set VITE_CMA_API_URL to the backend URL in Vercel and redeploy.
+              </p>
+            ) : (
+              <p className="text-xs text-red-500">
+                The first report after a period of inactivity can take up to a minute while the server starts.
+              </p>
+            )}
           </div>
         </div>
       )}

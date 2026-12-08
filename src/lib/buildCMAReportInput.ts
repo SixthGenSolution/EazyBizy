@@ -117,7 +117,7 @@ export interface CMAReportCustomization {
 export function buildCMAReportInput(
   formData: GTABFormData,
   customization?: CMAReportCustomization,
-): object {
+) {
   const ri             = getNormalizedProjectReportInputs(formData);
   const machineryTotal = getProjectReportMachineryTotal(formData);
   const dpr            = ri.dpr;

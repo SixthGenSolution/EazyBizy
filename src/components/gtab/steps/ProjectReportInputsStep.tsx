@@ -16,7 +16,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, Boxes, CheckCircle2, CircleHelp, Factory, Landmark, Lightbulb, Plus, Store, Trash2, Wallet } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { GTABFormData, PRODUCT_SUGGESTIONS, ProjectReportInputs, ProjectReportProductCategory } from "@/types/gtab";
+import {
+  GTABFormData,
+  PRODUCT_SUGGESTIONS,
+  PROJECT_REPORT_PRODUCTION_UNITS,
+  ProjectReportInputs,
+  ProjectReportProductCategory,
+} from "@/types/gtab";
 import { getFinancingPlan, getBankFinancePctBand } from "@/lib/projectReport";
 import { CASuggestionTip } from "@/components/gtab/CASuggestionTip";
 import { advisePromoterMargin } from "@/lib/caAdvisory";
@@ -55,7 +61,7 @@ const CAReadiness = ({ formData, report, isTrading, isService, isAgriculture }: 
     // (not required), and only checks the rate isn't left at zero.
     { label: "Tax Rate Set (illustrative effective rate)", ok: report.revenue.tax_rate_pct > 0, required: false },
     { label: "Market Size / Growth Filled", ok: !!(report.business.market_size_crores > 0 || report.business.market_growth_pct > 0), required: false },
-    { label: "Salary Hike Assumption Set",  ok: !!(report.dpr as any).salary_increase_pct || true, required: false },
+    { label: "Salary Hike Assumption Set",  ok: !!report.dpr.salary_increase_pct || true, required: false },
   ];
   const required = checks.filter(c => c.required);
   const doneRequired = required.filter(c => c.ok).length;
@@ -1429,8 +1435,11 @@ const ProjectReportInputsStep = ({ formData, updateFormData }: ProjectReportInpu
                     <div className="space-y-2">
                       <Label>Unit of Measurement (Output)</Label>
                       <Select
-                        value={(report.dpr as any).production_unit || "unit"}
-                        onValueChange={(v) => updateSection("dpr", { production_unit: v } as any)}
+                        value={report.dpr.production_unit || "unit"}
+                        onValueChange={(value) => {
+                          const productionUnit = PROJECT_REPORT_PRODUCTION_UNITS.find((unit) => unit === value);
+                          if (productionUnit) updateSection("dpr", { production_unit: productionUnit });
+                        }}
                       >
                         <SelectTrigger className="h-11 rounded-xl">
                           <SelectValue />
@@ -1576,8 +1585,8 @@ const ProjectReportInputsStep = ({ formData, updateFormData }: ProjectReportInpu
             />
             <NumberField
               label="Annual Salary Hike % (Compounds Each Year)"
-              value={(report.dpr as any).salary_increase_pct ?? 10}
-              onChange={(value) => updateSection("dpr", { salary_increase_pct: value } as any)}
+              value={report.dpr.salary_increase_pct ?? 10}
+              onChange={(value) => updateSection("dpr", { salary_increase_pct: value })}
               placeholder="10"
             />
             <NumberField
