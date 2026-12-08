@@ -354,8 +354,10 @@ const LoanDetails = () => {
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = filename;
+    document.body.appendChild(anchor);
     anchor.click();
-    URL.revokeObjectURL(url);
+    document.body.removeChild(anchor);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
   };
 
   const handleDownloadAllRecords = () => {

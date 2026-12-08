@@ -49,3 +49,10 @@ Thumbs.db
 
 memory/
 samples/
+.vercel
+.env*
+
+# Vite dependency cache
+.vite/
+.claude/settings.local.json
+build_output.txt

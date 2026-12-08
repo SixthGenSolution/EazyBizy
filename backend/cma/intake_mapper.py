@@ -1,6 +1,9 @@
 import json
+import logging
 from typing import Dict, Any, List, Optional
 from pydantic import BaseModel, Field, field_validator, ValidationInfo
+
+logger = logging.getLogger(__name__)
 
 class ApplicantProfile(BaseModel):
     name: str
@@ -249,9 +252,12 @@ class CMAIntake(BaseModel):
             cost = info.data['project_cost'].total_cost
             finance = v.total_finance   # excludes working_capital_loan
             if abs(cost - finance) > 1.0:
-                print(
-                    f"[CMA Advisory] MoF gap: ₹{abs(cost - finance):,.0f}  "
-                    f"(Project Cost ₹{cost:,.0f} vs Finance ₹{finance:,.0f}). "
-                    "WC Loan is a revolving facility and must not be included in project MoF."
+                logger.warning(
+                    "[CMA Advisory] MoF gap: %.0f INR "
+                    "(Project Cost %.0f INR vs Finance %.0f INR). "
+                    "WC Loan is a revolving facility and must not be included in project MoF.",
+                    abs(cost - finance),
+                    cost,
+                    finance,
                 )
         return v

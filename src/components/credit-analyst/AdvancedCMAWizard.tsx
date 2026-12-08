@@ -46,6 +46,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { CMAFormData, INITIAL_CMA_DATA } from "@/types/cma";
 import { useToast } from "@/hooks/use-toast";
+import { BACKEND_URL, ensureBackendAwake } from "@/lib/backendWakeup";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { validateReport, type ValidationResult } from "@/lib/cmaValidator";
@@ -745,7 +746,7 @@ export const AdvancedCMAWizard = ({ isOpen, onClose, applicationId, initialData,
             preferred_bank: pLoan.bank_name || data.preferred_bank || '',
             tenure_months: Number(pLoan.tenure_months) || 60,
             moratorium_months: Number(pLoan.moratorium_months) || 6,
-            interest_rate: Number(pLoan.interest_rate_pct) || 10.5,
+            interest_rate: Number(pLoan.interest_rate_pct) || 9.5,
           },
           project_cost: {
             land: Number(data.land_cost) || 0,
@@ -955,7 +956,9 @@ export const AdvancedCMAWizard = ({ isOpen, onClose, applicationId, initialData,
 
     setIsSubmitting(true);
     try {
-      const apiUrl = import.meta.env.VITE_CMA_API_URL || 'http://localhost:8000';
+      const apiUrl = BACKEND_URL;
+      // Render free plan: wait (with a "Server is starting" notice) if asleep.
+      await ensureBackendAwake();
       const { data: { session } } = await supabase.auth.getSession();
       // In demo mode the PDF is watermarked (demo=true). Admin Excel/CSV go via
       // the normal path (no demo flag) so they receive clean files.

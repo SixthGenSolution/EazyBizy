@@ -1,0 +1,17 @@
+# Secrets — never upload
+.env
+.env.*
+!.env.example
+
+# Not needed for the frontend build
+node_modules
+dist
+.venv
+.vite
+.pytest_cache
+backend
+generated_reports
+supabase/.temp
+*.pdf
+*.log
+*.zip

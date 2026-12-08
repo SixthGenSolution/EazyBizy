@@ -217,7 +217,7 @@ const CreditAnalystDashboard = () => {
       const { data: appsData, error: appsError } = await supabase
         .from("loan_applications")
         .select(
-          "id, amount, eligible_loan_amount, credit_score, status, decision_status, created_at, submitted_at, risk_assessment, user_id, business_entity_name, business_duration_months, cma_data",
+          "id, amount, eligible_loan_amount, project_report_inputs, credit_score, status, decision_status, created_at, submitted_at, risk_assessment, user_id, business_entity_name, business_duration_months, cma_data",
         )
         .order("created_at", { ascending: false });
 
@@ -250,6 +250,10 @@ const CreditAnalystDashboard = () => {
       const mapped = typedAppsData.map((app) => {
         const profile = profilesMap.get(app.user_id);
         const creditScore = app.credit_score ?? 0;
+        const projectLoanAmount = Number(
+          (app.project_report_inputs as { loan?: { loan_amount?: number | string | null } } | null)?.loan?.loan_amount,
+        ) || 0;
+        const eligibleLoanAmount = Number(app.eligible_loan_amount) || projectLoanAmount;
         return {
           id: app.id,
           userId: app.user_id,
@@ -257,11 +261,8 @@ const CreditAnalystDashboard = () => {
           email: profile?.email || "N/A",
           businessName: app.business_entity_name || profile?.full_name || "Unknown Business",
           businessDurationMonths: app.business_duration_months ?? null,
-          loanAmount: Number(app.amount || 0),
-          eligibleLoanAmount:
-            app.eligible_loan_amount === null || app.eligible_loan_amount === undefined
-              ? null
-              : Number(app.eligible_loan_amount),
+          loanAmount: Number(app.amount) || eligibleLoanAmount,
+          eligibleLoanAmount: eligibleLoanAmount || null,
           creditScore,
           riskLevel: normalizeRisk(app.risk_assessment, creditScore),
           status: normalizeStatus(app.decision_status || app.status),
@@ -1617,7 +1618,7 @@ const CreditAnalystDashboard = () => {
                               className="w-full h-auto min-h-12 px-6 py-3 text-center whitespace-normal leading-snug bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white font-bold shadow-lg hover:shadow-teal-500/25 transition-all duration-300 md:col-span-3"
                               onClick={() => setIsCmaWizardOpen(true)}
                             >
-                              <BriefcaseBusiness className="mr-2 h-5 w-5" /> Launch Advanced CMA Wizard
+                              <BriefcaseBusiness className="mr-2 h-5 w-5" /> Create CMA from Project Report
                             </Button>
                           </div>
                         </CardContent>

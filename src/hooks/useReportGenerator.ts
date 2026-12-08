@@ -12,9 +12,9 @@
 
 import { useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { BACKEND_URL, ensureBackendAwake } from '@/lib/backendWakeup';
 
-const API_BASE_URL =
-  (import.meta as any).env?.VITE_CMA_API_URL ?? 'http://localhost:8000';
+const API_BASE_URL = BACKEND_URL;
 
 const getAuthHeaders = async (): Promise<Record<string, string>> => {
   const { data: { session } } = await supabase.auth.getSession();
@@ -35,11 +35,28 @@ export interface ReportKeyMetrics {
   report_type:    string;
 }
 
+export interface BreakEvenPreviewYear {
+  year: number;
+  variable_expenses: number;
+  contribution: number;
+  contribution_pct: number;
+  operating_fixed_expenses: number;
+  net_profit: number;
+  operating_bep_sales: number;
+  operating_bep_pct: number;
+  operating_bep_not_achievable: boolean;
+  fixed_expenses: number;
+  bep_sales: number;
+  bep_pct: number;
+  bep_not_achievable: boolean;
+}
+
 export interface ReportResult {
   report_id:          string;
   pdf_url:            string;
   validation_status:  'PASS' | 'WARNINGS' | 'PASS_WITH_WARNINGS' | 'FAIL';
   key_metrics:        ReportKeyMetrics;
+  break_even:         BreakEvenPreviewYear[];
   validation_warnings?: string[];
 }
 
@@ -47,6 +64,7 @@ export interface ValidationPreview {
   dscr_average:  number;
   year1_revenue: number;
   year1_pat:     number;
+  break_even: BreakEvenPreviewYear[];
 }
 
 export interface SchemeInfo {
@@ -65,6 +83,7 @@ export function useReportGenerator() {
   const [error,            setError]            = useState<string | null>(null);
   const [reportResult,     setReportResult]     = useState<ReportResult | null>(null);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  const [validationPreview, setValidationPreview] = useState<ValidationPreview | null>(null);
 
   /**
    * Step 1 — Validate inputs before full generation.
@@ -72,6 +91,7 @@ export function useReportGenerator() {
    * Returns true if valid (network errors are silent — don't block the user).
    */
   const validatePartial = useCallback(async (payload: object): Promise<boolean> => {
+    setValidationPreview(null);
     try {
       const res = await fetch(`${API_BASE_URL}/api/v1/report/validate`, {
         method:  'POST',
@@ -81,6 +101,7 @@ export function useReportGenerator() {
       });
       const data = await res.json();
       setValidationErrors(data.errors ?? []);
+      setValidationPreview(data.preview ?? null);
       return data.valid === true;
     } catch {
       return true; // don't block user on network error during partial validation
@@ -97,11 +118,13 @@ export function useReportGenerator() {
     setReportResult(null);
 
     try {
+      // Render free plan: wait (with a "Server is starting" notice) if asleep.
+      await ensureBackendAwake();
       const res = await fetch(`${API_BASE_URL}/api/v1/report/generate`, {
         method:  'POST',
         headers: await getAuthHeaders(),
         body:    JSON.stringify(payload),
-        signal:  AbortSignal.timeout(30000),
+        signal:  AbortSignal.timeout(120000),
       });
 
       if (!res.ok) {
@@ -123,12 +146,40 @@ export function useReportGenerator() {
   /**
    * Step 3 — Trigger browser PDF download.
    */
-  const downloadPDF = useCallback((pdfUrl: string, reportId: string) => {
+  // The backend lives on a different origin than the site, and browsers ignore
+  // <a download> for cross-origin URLs (they open the PDF in a tab instead).
+  // Fetch the file and save it from a same-origin blob URL so it always downloads.
+  const downloadPDF = useCallback(async (pdfUrl: string, reportId: string): Promise<boolean> => {
     const fullUrl = pdfUrl.startsWith('http') ? pdfUrl : `${API_BASE_URL}${pdfUrl}`;
-    const link    = document.createElement('a');
-    link.href     = fullUrl;
-    link.download = `CMA_Report_${reportId}.pdf`;
-    link.click();
+    setError(null);
+    try {
+      await ensureBackendAwake();
+      const { Authorization } = await getAuthHeaders();
+      const res = await fetch(fullUrl, {
+        cache:   'no-store',
+        headers: Authorization ? { Authorization } : undefined,
+      });
+      if (!res.ok) {
+        throw new Error(res.status === 404
+          ? 'This report has expired. Please generate it again.'
+          : `Download failed (HTTP ${res.status})`);
+      }
+      const blob = await res.blob();
+      if (blob.size === 0) throw new Error('The server returned an empty file. Please try again.');
+
+      const url  = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href     = url;
+      link.download = `CMA_Report_${reportId}_${new Date().toISOString().split('T')[0]}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      return true;
+    } catch (e: any) {
+      setError(e?.message ?? 'Download failed');
+      return false;
+    }
   }, []);
 
   /**
@@ -175,6 +226,7 @@ export function useReportGenerator() {
     error,
     reportResult,
     validationErrors,
+    validationPreview,
     validatePartial,
     generateReport,
     downloadPDF,

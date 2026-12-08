@@ -4,6 +4,7 @@
   "outputDirectory": "dist",
   "framework": "vite",
   "rewrites": [
-    { "source": "/((?!assets/).*)", "destination": "/index.html" }
+    { "source": "/easybizy-panel", "destination": "/easybizy-panel/index.html" },
+    { "source": "/((?!assets/|easybizy-panel(?:/|$)).*)", "destination": "/index.html" }
   ]
 }
